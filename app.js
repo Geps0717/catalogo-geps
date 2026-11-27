@@ -66,84 +66,6 @@ function construirRutas(carpetaBase, prefijo, letras = ["A", "B", "C", "D", "E"]
     });
 }
 
-const EXTENSIONES_IMAGEN = /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i;
-const cacheCarpetas = new Map();
-
-function obtenerCarpetaProducto(prod) {
-    const primeraRuta = prod?.imagenes?.[0]?.principal || "";
-    const partes = primeraRuta.split("/");
-    if (partes.length >= 3) {
-        return partes.slice(0, -1).join("/") + "/";
-    }
-    return "";
-}
-
-async function listarArchivosDesdeCarpeta(carpetaUrl) {
-    if (!carpetaUrl) return [];
-    const urlNormalizada = carpetaUrl.endsWith("/") ? carpetaUrl : `${carpetaUrl}/`;
-    if (cacheCarpetas.has(urlNormalizada)) {
-        return cacheCarpetas.get(urlNormalizada);
-    }
-
-    const encontrados = new Set();
-
-    try {
-        const resp = await fetch(urlNormalizada, { cache: "no-store" });
-        if (resp.ok) {
-            const html = await resp.text();
-            const doc = new DOMParser().parseFromString(html, "text/html");
-            doc.querySelectorAll("a").forEach(enlace => {
-                const href = (enlace.getAttribute("href") || "").trim();
-                if (!href || href === "../" || href.startsWith("?") || href.startsWith("#")) return;
-                const limpio = decodeURIComponent(href.split("?")[0].split("#")[0]);
-                const nombreArchivo = limpio.split("/").pop();
-                if (nombreArchivo && EXTENSIONES_IMAGEN.test(nombreArchivo)) {
-                    const urlCompleta = new URL(
-                        nombreArchivo,
-                        window.location.origin + "/" + urlNormalizada.replace(/^\/+/, "")
-                    ).pathname;
-                    encontrados.add(urlCompleta.replace(/^\/+/, ""));
-                }
-            });
-        }
-    } catch (_) {
-        // Si no hay listado de carpeta, pasamos al respaldo
-    }
-
-    if (encontrados.size === 0) {
-        const candidatos = [];
-        const exts = ["png", "jpg", "jpeg", "webp"];
-        for (let i = 1; i <= 15; i++) {
-            exts.forEach(ext => {
-                candidatos.push(`${urlNormalizada}${i}.${ext}`);
-                candidatos.push(`${urlNormalizada}img${i}.${ext}`);
-                candidatos.push(`${urlNormalizada}foto${i}.${ext}`);
-                candidatos.push(`${urlNormalizada}imagen${i}.${ext}`);
-            });
-        }
-
-        await Promise.all(candidatos.map(url => new Promise(resolve => {
-            const imgPrueba = new Image();
-            imgPrueba.onload = () => {
-                encontrados.add(url);
-                resolve();
-            };
-            imgPrueba.onerror = () => resolve();
-            imgPrueba.src = url;
-        })));
-    }
-
-    const listaFinal = [...encontrados].map(url => ({
-        principal: url,
-        alternativas: [],
-        valida: true,
-        _urlResuelta: url
-    }));
-
-    cacheCarpetas.set(urlNormalizada, listaFinal);
-    return listaFinal;
-}
-
 const RUTA_PDF_DETALLES = "DETALLES_PRODUCTO.pdf";
 let detallesPorCodigoPDF = {};
 let textoCompletoPDF = "";
@@ -2316,7 +2238,7 @@ function renderizarPieCatalogo() {
     contenedorProductos.parentNode?.appendChild(pie);
 }
 
-// RENDERIZAR TARJETAS DE PRODUCTOS (MÁXIMO 30 POR LOTE)
+// RENDERIZAR TARJETAS DE PRODUCTOS (MÁXIMO POR LOTE)
 function mostrarProductos(lista, titulo = "Catálogo", opciones = {}) {
     if (!contenedorProductos) return;
 
@@ -2363,6 +2285,8 @@ function mostrarProductos(lista, titulo = "Catálogo", opciones = {}) {
         return;
     }
 
+    const fragmento = document.createDocumentFragment();
+
     visibles.forEach(prod => {
         const card = document.createElement("article");
         card.className = "tarjeta-producto";
@@ -2374,7 +2298,7 @@ function mostrarProductos(lista, titulo = "Catálogo", opciones = {}) {
 
         card.innerHTML = `
             <div class="prod-foto-box" onclick="abrirDetalleProducto(${prod.id})">
-                <img src="${obtenerUrlImagen(primeraFoto)}" alt="${prod.nombre}" class="prod-img" data-alt-idx="0">
+                <img src="${obtenerUrlImagen(primeraFoto)}" alt="${prod.nombre}" class="prod-img" data-alt-idx="0" loading="lazy" decoding="async">
             </div>
             <div class="prod-cuerpo">
                 <span class="prod-codigo">${prod.categoria} · ${prod.codigo}</span>
@@ -2395,61 +2319,20 @@ function mostrarProductos(lista, titulo = "Catálogo", opciones = {}) {
                     primeraFoto._urlResuelta = imgEl.currentSrc || imgEl.src;
                     primeraFoto.valida = true;
                 }
-            });
+            }, { once: true });
+
             imgEl.addEventListener("error", () => {
-                manejarErrorImagen(imgEl, primeraFoto, async () => {
-                    const carpetaProd = obtenerCarpetaProducto(prod);
-                    const archivosCarpeta = await listarArchivosDesdeCarpeta(carpetaProd);
-                    if (archivosCarpeta.length > 0) {
-                        prod.imagenes = archivosCarpeta;
-                        imgEl.dataset.altIdx = "0";
-                        imgEl.style.opacity = "1";
-                        imgEl.src = obtenerUrlImagen(archivosCarpeta[0]);
-                    } else {
-                        imgEl.style.opacity = "0.25";
-                    }
+                manejarErrorImagen(imgEl, primeraFoto, () => {
+                    imgEl.style.opacity = "0.25";
                 });
             });
         }
 
-        contenedorProductos.appendChild(card);
+        fragmento.appendChild(card);
     });
 
+    contenedorProductos.appendChild(fragmento);
     renderizarPieCatalogo();
-}
-
-async function resolverUnaFotoRapida(fotoObj) {
-    if (!fotoObj || fotoObj.valida === false) return null;
-    if (typeof fotoObj === "string") return fotoObj;
-    if (fotoObj._urlResuelta) return fotoObj._urlResuelta;
-
-    const candidatos = [fotoObj.principal, ...(fotoObj.alternativas || [])].filter(Boolean);
-    // Revisa primero los primeros 12 candidatos (cubren rutas directas y extensiones comunes)
-    const loteRapido = candidatos.slice(0, 12);
-    const encontradas = await Promise.all(loteRapido.map(url => probarImagenRapida(url, 700)));
-    const valida = encontradas.find(Boolean);
-
-    if (valida) {
-        fotoObj._urlResuelta = valida;
-        fotoObj.valida = true;
-        return valida;
-    }
-    return null;
-}
-
-async function precargarGaleriaProducto(prod) {
-    if (!prod || !Array.isArray(prod.imagenes)) return;
-    await Promise.all(prod.imagenes.map(fotoObj => resolverUnaFotoRapida(fotoObj)));
-}
-
-function precargarLoteVisible(listaVisible) {
-    if (!Array.isArray(listaVisible) || !listaVisible.length) return;
-    // Precarga en segundo plano sin bloquear el renderizado de las tarjetas
-    listaVisible.forEach((prod, idx) => {
-        setTimeout(() => {
-            precargarGaleriaProducto(prod);
-        }, idx * 35);
-    });
 }
 
 // ACTUALIZAR CONTADOR Y FLECHAS SEGÚN IMÁGENES VÁLIDAS
@@ -2605,16 +2488,6 @@ function formatearDescripcionLista(texto) {
     }).join("");
 }
 
-function probarImagen(url) {
-    return new Promise(resolve => {
-        if (!url) return resolve(null);
-        const img = new Image();
-        img.onload = () => resolve(img.currentSrc || img.src || url);
-        img.onerror = () => resolve(null);
-        img.src = url;
-    });
-}
-
 let tokenDetalleActual = 0;
 
 function obtenerPrimeraUrlCandidata(prod) {
@@ -2627,7 +2500,7 @@ function obtenerPrimeraUrlCandidata(prod) {
     return primera._urlResuelta || primera.principal || "";
 }
 
-function probarImagenRapida(url, timeoutMs = 900) {
+function probarImagenRapida(url, timeoutMs = 850) {
     return new Promise(resolve => {
         if (!url) return resolve(null);
         const img = new Image();
@@ -2681,11 +2554,11 @@ async function resolverFotosValidas(prod, token) {
         }
 
         const candidatos = [fotoObj.principal, ...(fotoObj.alternativas || [])].filter(Boolean);
-        // Probar en grupos pequeños para no saturar el navegador
-        for (let i = 0; i < candidatos.length; i += 6) {
+        // Probar en grupos pequeños para no saturar la red ni el navegador
+        for (let i = 0; i < candidatos.length; i += 4) {
             if (token !== tokenDetalleActual) return null;
-            const lote = candidatos.slice(i, i + 6);
-            const cargadas = await Promise.all(lote.map(u => probarImagenRapida(u, 800)));
+            const lote = candidatos.slice(i, i + 4);
+            const cargadas = await Promise.all(lote.map(u => probarImagenRapida(u, 750)));
             const encontrada = cargadas.find(Boolean);
             if (encontrada) {
                 fotoObj._urlResuelta = encontrada;
@@ -2772,6 +2645,8 @@ async function abrirDetalleProducto(idProducto) {
                 thumb.src = obtenerUrlImagen(fotoObj);
                 thumb.alt = `${prod.nombre} foto ${idx + 1}`;
                 thumb.className = `miniatura-img ${idx === 0 ? "activa" : ""}`;
+                thumb.loading = "eager";
+                thumb.decoding = "async";
                 thumb.addEventListener("click", () => {
                     indiceFotoActual = idx;
                     renderizarFotoActiva();
@@ -3038,4 +2913,6 @@ if (formPedido) {
 // INICIAR CATÁLOGO
 resetearMascota();
 cargarExplora();
-cargarDetallesDesdePDF();
+setTimeout(() => {
+    cargarDetallesDesdePDF();
+}, 1200);
