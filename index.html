@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distribuciones GEPS | Catálogo Oficial</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- BANNER SUPERIOR Y ENCABEZADO ESTILO STORE -->
+    <header class="store-header">
+        <div class="banner-hero">
+            <button id="btn-toggle-buscador" class="btn-lupa-top" title="Buscar producto">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+
+        <div class="store-info-container">
+            <div class="logo-wrapper">
+                <img src="img/Logo.png" alt="Distribuciones GEPS" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="logo-fallback">GEPS</div>
+            </div>
+
+            <div class="store-details">
+                <div class="title-row">
+                    <h1>DISTRIBUCIONES GEPS</h1>
+                    <span class="badge-wa"><i class="fab fa-whatsapp"></i> Tienda Oficial</span>
+                </div>
+                <p class="store-bio">
+                    ¡Bienvenidos a Distribuciones GEPS! 🚀 Encuentra herramientas de alto rendimiento, tecnología, entretenimiento y artículos para el hogar. Añade tus favoritos al carrito y envíanos tu pedido directo por WhatsApp.
+                </p>
+            </div>
+        </div>
+
+        <!-- BARRA DE BÚSQUEDA DESPLEGABLE -->
+        <div id="barra-busqueda-box" class="search-bar-container oculto">
+            <input type="text" id="input-busqueda" placeholder="Buscar taladros, hidrolavadoras, Onn TV, juguetes...">
+            <button id="btn-cerrar-busqueda"><i class="fas fa-times"></i></button>
+        </div>
+    </header>
+
+    <!-- CATEGORÍAS CIRCULARES (CARRUSEL HORIZONTAL) -->
+    <section class="categorias-section">
+        <div class="categorias-scroll">
+            <div class="cat-item activo" data-categoria="explora">
+                <div class="cat-circle"><i class="fas fa-compass"></i></div>
+                <span>EXPLORA</span>
+            </div>
+            <div class="cat-item" data-categoria="herramientas">
+                <div class="cat-circle"><i class="fas fa-tools"></i></div>
+                <span>HERRAMIENTAS</span>
+            </div>
+            <div class="cat-item" data-categoria="tecnologia">
+                <div class="cat-circle"><i class="fas fa-tv"></i></div>
+                <span>TECNOLOGÍA</span>
+            </div>
+            <div class="cat-item" data-categoria="juguetes">
+                <div class="cat-circle"><i class="fas fa-gamepad"></i></div>
+                <span>JUGUETERÍA</span>
+            </div>
+            <div class="cat-item" data-categoria="arte-hogar">
+                <div class="cat-circle"><i class="fas fa-palette"></i></div>
+                <span>ARTE Y HOGAR</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- GRILLA DE PRODUCTOS -->
+    <main class="main-container">
+        <div class="section-header">
+            <h2 id="titulo-seccion">✨ Explora nuestro catálogo</h2>
+            <span id="contador-productos" class="count-tag">0 productos</span>
+        </div>
+        <div id="contenedor-productos" class="grid-productos"></div>
+    </main>
+
+    <!-- MASCOTA VIRTUAL (ENCIMA DEL CARRITO) -->
+    <div id="mascota-virtual" class="mascota" title="¡Tu asistente GEPS!">
+        <div class="mascota-globo" id="mascota-globo">¡Listo para llevar tu pedido!</div>
+        <img id="mascota-img" src="img/Mascota1.png" alt="Mascota Distribuciones GEPS" class="mascota-sprite">
+    </div>
+
+    <!-- BOTONES FLOTANTES INFERIORES -->
+    <div class="flotantes-derecha">
+        <a href="https://wa.me/573123125099?text=Hola%20Distribuciones%20GEPS,%20tengo%20una%20consulta" target="_blank" class="btn-wa-flotante" title="Chatear por WhatsApp">
+            <i class="fab fa-whatsapp"></i>
+        </a>
+        <button id="btn-abrir-carrito" class="btn-carrito-flotante" title="Ver lista de compras">
+            <i class="fas fa-shopping-cart"></i>
+            <span id="contador-carrito">0</span>
+        </button>
+    </div>
+
+    <!-- MODAL DE DETALLE DEL PRODUCTO (GALERÍA DE 3-4 FOTOS + BOTONES) -->
+    <div id="modal-detalle" class="modal oculto">
+        <div class="modal-contenido modal-detalle-box">
+            <div class="modal-header">
+                <span id="detalle-categoria" class="producto-cat-tag">CATEGORÍA</span>
+                <button id="btn-cerrar-detalle" class="cerrar"><i class="fas fa-times"></i></button>
+            </div>
+
+            <!-- Foto principal con flechas laterales, gesto táctil y miniaturas -->
+            <div class="galeria-producto">
+                <div id="zona-foto-tactil" class="foto-principal-wrapper">
+                    <img id="detalle-foto-principal" src="" alt="" class="detalle-foto-grande">
+                    <button type="button" id="btn-foto-anterior" class="btn-flecha-foto btn-flecha-izq" title="Foto anterior">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button type="button" id="btn-foto-siguiente" class="btn-flecha-foto btn-flecha-der" title="Foto siguiente">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                    <span id="contador-fotos" class="contador-fotos-badge">1 / 1</span>
+                </div>
+                <div id="detalle-miniaturas" class="miniaturas-fila"></div>
+            </div>
+
+            <!-- Información del producto -->
+            <div class="detalle-info">
+                <h2 id="detalle-nombre" class="detalle-titulo"></h2>
+                <div id="detalle-precio" class="detalle-precio-tag"></div>
+                <p id="detalle-descripcion" class="detalle-desc" style="white-space: pre-line;"></p>
+            </div>
+
+            <!-- Dos botones inferiores -->
+            <div class="detalle-acciones">
+                <button type="button" id="btn-volver-explorar" class="btn-volver">
+                    <i class="fas fa-arrow-left"></i> Volver y seguir explorando
+                </button>
+                <button type="button" id="btn-detalle-agregar" class="btn-agregar-detalle">
+                    <i class="fas fa-cart-plus"></i> Añadir a carrito
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DEL CARRITO Y DATOS DE ENVÍO -->
+    <div id="modal-carrito" class="modal oculto">
+        <div class="modal-contenido">
+            <div class="modal-header">
+                <h3><i class="fas fa-shopping-bag"></i> Tu Pedido GEPS</h3>
+                <button id="btn-cerrar-carrito" class="cerrar"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div id="lista-carrito" class="lista-carrito"></div>
+            
+            <div class="resumen-total">
+                <span>Total estimado:</span>
+                <strong>$<span id="total-carrito">0</span></strong>
+            </div>
+
+            <form id="form-pedido" class="form-checkout">
+                <label>Datos para el despacho:</label>
+                <input type="text" id="cliente-nombre" placeholder="Tu nombre completo" required>
+                <input type="text" id="cliente-direccion" placeholder="Ciudad, barrio y dirección de envío" required>
+
+                <p class="aviso-asesor">
+                    <i class="fas fa-info-circle"></i> Una vez enviado el pedido, nuestro asesor por WhatsApp te indicará el número al que debes realizar el pago, resolverá cualquier inquietud antes de llevar a cabo el pedido y te confirmará si hay pagos adicionales por la distancia del envío.
+                </p>
+
+                <label for="cliente-pago">Método de pago:</label>
+                <select id="cliente-pago" required>
+                    <option value="">Selecciona método de pago...</option>
+                    <option value="Nequi">📱 Nequi</option>
+                    <option value="Daviplata">🔴 Daviplata</option>
+                    <option value="Dinero efectivo">💵 Dinero efectivo</option>
+                </select>
+
+                <button type="submit" class="btn-enviar-wa">
+                    <i class="fab fa-whatsapp"></i> Enviar Pedido por WhatsApp
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
