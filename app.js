@@ -1,59 +1,32 @@
-// HELPER CON DETECCIÓN AUTOMÁTICA DE EXTENSIÓN Y VARIANTES DE NOMBRE
+// HELPER CON DETECCIÓN AUTOMÁTICA DE EXTENSIÓN Y VARIANTES DE NOMBRE (OPTIMIZADO PARA MÓVIL)
 function construirRutas(carpetaBase, prefijo, letras = ["A", "B", "C", "D", "E"]) {
-    const carpetaSinTilde = carpetaBase
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-
-    const variantesCarpeta = [...new Set([
-        carpetaBase,
-        carpetaSinTilde,
-        carpetaBase.toUpperCase(),
-        carpetaSinTilde.toUpperCase(),
-        carpetaBase.toLowerCase(),
-        carpetaSinTilde.toLowerCase()
-    ])];
-
-    const variantesPrefijo = [...new Set([
-        prefijo,
-        prefijo.trim(),
-        prefijo.replace(/\s+/g, "_"),
-        prefijo.replace(/\s+/g, "-"),
-        prefijo.replace(/\s+/g, ""),
-        prefijo.toLowerCase(),
-        prefijo.toLowerCase().replace(/\s+/g, "_"),
-        prefijo.toLowerCase().replace(/\s+/g, "-"),
-        prefijo.toLowerCase().replace(/\s+/g, ""),
-        prefijo.toUpperCase()
-    ])];
-
-    const extensiones = ["png", "jpg", "jpeg", "webp", "PNG", "JPG", "JPEG", "WEBP"];
+    const prefLimpio = prefijo.trim();
+    const prefSinEsp = prefLimpio.replace(/\s+/g, "");
+    const prefGuionBajo = prefLimpio.replace(/\s+/g, "_");
+    const variantesPrefijo = [...new Set([prefLimpio, prefSinEsp, prefGuionBajo, prefLimpio.toLowerCase()])];
+    const extensiones = ["png", "jpg", "jpeg", "webp", "PNG", "JPG"];
 
     return letras.map(letra => {
-        const variantesLetra = [...new Set([letra, letra.toUpperCase(), letra.toLowerCase()])];
+        const L = letra.toUpperCase();
+        const l = letra.toLowerCase();
         const candidatos = [];
 
-        variantesCarpeta.forEach(carp => {
-            variantesPrefijo.forEach(pref => {
-                variantesLetra.forEach(l => {
-                    extensiones.forEach(ext => {
-                        candidatos.push(`${carp}/${pref}/${pref}.${l}.${ext}`);
-                        candidatos.push(`${carp}/${pref}/${pref}_${l}.${ext}`);
-                        candidatos.push(`${carp}/${pref}/${pref}-${l}.${ext}`);
-                        candidatos.push(`${carp}/${pref}/${pref}${l}.${ext}`);
-                        candidatos.push(`${carp}/${pref}/${l}.${ext}`);
-                    });
-                });
-                variantesLetra.forEach(l => {
-                    extensiones.forEach(ext => {
-                        candidatos.push(`${carp}/${pref}.${l}.${ext}`);
-                        candidatos.push(`${carp}/${pref}_${l}.${ext}`);
-                        candidatos.push(`${carp}/${pref}-${l}.${ext}`);
-                    });
-                });
-                extensiones.forEach(ext => {
-                    candidatos.push(`${carp}/${pref}/${pref}.${ext}`);
-                    candidatos.push(`${carp}/${pref}.${ext}`);
-                });
+        // 1. Prioridad máxima: estructura estándar del proyecto (ej. img/HERRAMIENTAS/P41/P41.A.png)
+        variantesPrefijo.forEach(pref => {
+            extensiones.forEach(ext => {
+                candidatos.push(`${carpetaBase}/${pref}/${pref}.${L}.${ext}`);
+            });
+        });
+
+        // 2. Variantes secundarias habituales (_, -, sin punto o letra minúscula)
+        variantesPrefijo.forEach(pref => {
+            ["png", "jpg", "jpeg", "webp"].forEach(ext => {
+                candidatos.push(`${carpetaBase}/${pref}/${pref}_${L}.${ext}`);
+                candidatos.push(`${carpetaBase}/${pref}/${pref}-${L}.${ext}`);
+                candidatos.push(`${carpetaBase}/${pref}/${pref}${L}.${ext}`);
+                candidatos.push(`${carpetaBase}/${pref}/${pref}.${l}.${ext}`);
+                candidatos.push(`${carpetaBase}/${pref}/${L}.${ext}`);
+                candidatos.push(`${carpetaBase}/${pref}.${L}.${ext}`);
             });
         });
 
@@ -127,8 +100,9 @@ function crearHerramienta({ id, carpetaNum, codigoPersonalizado = null, carpetaP
     };
 }
 
-function crearJuguete({ id, num, nombre, precio, descripcion, letras = ["A", "B", "C", "D", "E"] }) {
-    const prefijo = `J${num}`;
+function crearJuguete({ id, num, codigoPersonalizado = null, carpetaPersonalizada = null, nombre, precio, descripcion, letras = ["A", "B", "C", "D", "E"] }) {
+    const prefijo = codigoPersonalizado || `J${num}`;
+    const carpeta = carpetaPersonalizada || prefijo;
     return {
         id,
         codigo: prefijo,
@@ -136,7 +110,7 @@ function crearJuguete({ id, num, nombre, precio, descripcion, letras = ["A", "B"
         categoria: "juguetes",
         precio,
         descripcion,
-        imagenes: construirRutas("img/JUGUETERÍA", prefijo, letras)
+        imagenes: construirRutas("img/JUGUETERÍA", carpeta, letras)
     };
 }
 
@@ -195,7 +169,7 @@ function manejarErrorImagen(imgElement, itemImg, alFallarDefinitivo = null) {
 
 // 1. BASE DE DATOS OFICIAL
 const productos = [
-    // ================= HERRAMIENTAS (P0.1 - P0.6 y P1 - P40) =================
+    // ================= HERRAMIENTAS (P0.1 - P0.6 y P1 - P47) =================
     crearHerramienta({
         id: 1, carpetaNum: "0.1",
         nombre: "Soporte 4 Brazos Escualizable P6 de 43 a 85 Pulgadas",
@@ -597,15 +571,23 @@ const productos = [
 - Incluye resina especial, aplicador, film de curado e instrucciones paso a paso.
 ‼ Solución rápida y económica para evitar que el daño se extienda.`
     }),
-    crearHerramienta({
-        id: 42, carpetaNum: 36,
+    {
+        id: 42,
+        codigo: "P36",
         nombre: "Llave Multifuncional Para Plomeria y Griferia",
+        categoria: "herramientas",
         precio: 58000,
         descripcion: `CARACTERÍSTICAS
 - Fabricada en aleación de aluminio resistente y ligera con acabado plateado.
 - Diseño de doble extremo con mango ergonómico para facilitar el ajuste en espacios reducidos.
-‼ Ideal para instalación y reparación de grifos, lavamanos y conexiones de plomería.`
-    }),
+‼ Ideal para instalación y reparación de grifos, lavamanos y conexiones de plomería.`,
+        imagenes: [
+            { principal: "img/HERRAMIENTAS/P36/P35.A.png", alternativas: [], valida: true },
+            { principal: "img/HERRAMIENTAS/P36/P35.B.png", alternativas: [], valida: true },
+            { principal: "img/HERRAMIENTAS/P36/P35.C.png", alternativas: [], valida: true }
+        ]
+    },
+
     crearHerramienta({
         id: 43, carpetaNum: 37,
         nombre: "Cinta Antideslizante Negra 50 Metros x 55MM",
@@ -642,6 +624,77 @@ const productos = [
 - Cuerpo en aleación de zinc; medidas aprox. de 10 x 9 x 3,5 cm.
 ‼ Ideal para puertas, rejas, bicicletas, motos, bodegas y fincas.`
     }),
+    crearHerramienta({
+        id: 229, carpetaNum: 41,
+        nombre: "Combo Taladro y Mini Pulidora",
+        precio: 149900,
+        descripcion: `CARACTERÍSTICAS
+- Combo de herramientas inalámbricas EKOTOOLS diseñado para ofrecer versatilidad, potencia y practicidad en trabajos de instalación, mantenimiento, perforación, atornillado y corte.
+- Taladro inalámbrico 3/8" (10 mm): torque regulable de 25-75 Nm, dos velocidades mecánicas (0-350 RPM y 0-1.150 RPM), selector de torque regulable y diseño ergonómico y compacto.
+- Mini pulidora 3" con motor Brushless: velocidad de 0-19.500 RPM, compatibilidad de disco de 76-100 mm, diseño compacto y portátil para corte, desbaste y acabados.
+‼ Dos herramientas, más posibilidades de trabajo en instalación, montaje y mantenimiento general.`
+    }),
+    crearHerramienta({
+        id: 230, carpetaNum: 42,
+        nombre: "Rotomartillo Doblemandril",
+        precio: 199900,
+        descripcion: `CARACTERÍSTICAS
+- Rotomartillo 2 en 1 de PROTOOL POWER, diseñado para ofrecer excelente rendimiento en trabajos de perforación y demolición ligera.
+- Potencia: 1050W; velocidad: 1100 RPM.
+- Doble mandril: funciona como rotomartillo y taladro de 1/2".
+- Incluye cinceles, brocas y resistente caja plástica para un transporte seguro.
+‼ Ideal para construcción, remodelaciones, instalaciones y trabajos profesionales.`
+    }),
+    crearHerramienta({
+        id: 231, carpetaNum: 43,
+        nombre: "Máquina Vaporera",
+        precio: 167900,
+        descripcion: `CARACTERÍSTICAS
+- Sistema de limpieza mediante generación de vapor a alta temperatura para remover suciedad, grasa y residuos acumulados sin grandes cantidades de productos químicos.
+- Control de funcionamiento, interruptor de encendido y apagado, depósito para agua y pistola o boquilla de aplicación con manguera flexible.
+- Diseño compacto y práctico para cocinas, baños, juntas, rincones, hogar, vehículos y espacios comerciales.`
+    }),
+    crearHerramienta({
+        id: 232, carpetaNum: 44,
+        nombre: "Metro Nivel Laser McCraft",
+        precio: 32900,
+        descripcion: `CARACTERÍSTICAS
+- Metro nivel láser de 5.5 metros marca McCraft.
+- Práctico para mediciones, alineación y trabajos de instalación en hogar y obra.`
+    }),
+    crearHerramienta({
+        id: 233, carpetaNum: 45,
+        nombre: "Ventilador X2 Carro",
+        precio: 34900,
+        descripcion: `CARACTERÍSTICAS
+- Ventilador doble (X2) para vehículo diseñado para mejorar la circulación de aire en cabina.
+- Formato práctico y funcional para viajes y uso diario en carro.`
+    }),
+    crearHerramienta({
+        id: 234, carpetaNum: 46,
+        nombre: "Set Probador Fusible",
+        precio: 17900,
+        descripcion: `CARACTERÍSTICAS
+- Set probador de fusibles práctico para revisión y diagnóstico eléctrico automotriz.
+- Compacto y fácil de llevar en la guantera o caja de herramientas.`
+    }),
+
+    {
+        id: 235,
+        codigo: "P47",
+        nombre: "Pulidora Electrica 4.5\" Enum",
+        categoria: "herramientas",
+        precio: 149900,
+        descripcion: `CARACTERÍSTICAS
+- Pulidora Eléctrica 4.5" marca ENUM, compacta, potente y confiable para trabajos de corte, desbaste y pulido profesional.
+- Potencia: 1050W; velocidad hasta 11.000 RPM; alimentación 110V.
+- Interruptor lateral diseñado para un manejo cómodo, práctico y seguro.
+‼ Ideal para cortar, desbastar y pulir metal, acero, hierro, tubería y otros materiales.`,
+        imagenes: [
+            { principal: "img/HERRAMIENTAS/P47/P474.A.png", alternativas: [], valida: true },
+            { principal: "img/HERRAMIENTAS/P47/P474.B.png", alternativas: [], valida: true }
+        ]
+    },
 
     // ================= JUGUETERÍA (J1 - J110) =================
     crearJuguete({
@@ -1038,6 +1091,7 @@ const productos = [
     }),
     crearJuguete({
         id: 93, num: 47,
+        carpetaPersonalizada: "J27",
         nombre: "Juguete Maleta de Belleza Princesa 3 en 1",
         precio: 90000,
         descripcion: `CARACTERÍSTICAS
@@ -1447,14 +1501,20 @@ const productos = [
 - Set de 208 piezas con marcadores, crayones, lápices de colores, pinceles y materiales de dibujo.
 - Disponible en tonos rosado y azul; ideal para regalo y actividades artísticas.`
     }),
-    crearJuguete({
-        id: 144, num: 98,
+   {
+        id: 144,
+        codigo: "J98",
         nombre: "Lampara LED Escritorio Portalapices Luz Espejo Cerdo Recargable",
+        categoria: "juguetes",
         precio: 32000,
         descripcion: `CARACTERÍSTICAS
 - Lámpara de escritorio recargable con diseño de cerdito, luz LED, portalápices y espejo integrado.
-- Tamaño compacto y práctico para escritorio, tocador o estudio.`
-    }),
+- Tamaño compacto y práctico para escritorio, tocador o estudio.`,
+        imagenes: [
+            { principal: "img/JUGUETERÍA/J98/98.A.png", alternativas: [], valida: true },
+            { principal: "img/JUGUETERÍA/J98/98.B.png", alternativas: [], valida: true }
+        ]
+    },
     crearJuguete({
         id: 145, num: 99,
         nombre: "Dinosaurio Zaza Grande",
@@ -1560,7 +1620,7 @@ const productos = [
         carpetaPersonalizada: "T0",
         letras: ["A", "B", "C"],
         nombre: "Onn Watch Convertidor Smart TV Video Streaming",
-        precio: 225000,
+        precio: 160000,
         descripcion: `CARACTERÍSTICAS
 - Convierte televisores o monitores con entrada HDMI en Smart TV con sistema Google TV / Android TV.
 - Control remoto con comando de voz (Google Assistant) y accesos directos; Chromecast integrado.
@@ -2003,14 +2063,22 @@ const productos = [
 - Medidas aprox.: 160 cm (alto) x 47 cm (ancho) x 25 cm (profundidad) en hierro desmontable de 3 niveles.
 - Diseñado para aprovechar el espacio vertical sobre la lavadora o en zona de ropas.`
     }),
-    crearArteHogar({
-        id: 212, num: 21,
+{
+        id: 212,
+        codigo: "A21",
         nombre: "Juego Set Cuchillos Lujo 6 Piezas con Pelador",
+        categoria: "arte-hogar",
         precio: 39900,
         descripcion: `CARACTERÍSTICAS
 - Incluye 5 cuchillos en acero inoxidable (cocina 8", cocinero 7", pan 8", queso 5" y pelar 3,5") más 1 pelador.
-- Mangos ergonómicos antideslizantes en PP + TPR.`
-    }),
+- Mangos ergonómicos antideslizantes en PP + TPR.`,
+        imagenes: [
+            { principal: "img/ARTE Y HOGAR/A21/A20.A.png", alternativas: [], valida: true },
+            { principal: "img/ARTE Y HOGAR/A21/A20.B.png", alternativas: [], valida: true },
+            { principal: "img/ARTE Y HOGAR/A21/A20.C.png", alternativas: [], valida: true }
+        ]
+    },
+    
     crearArteHogar({
         id: 213, num: 22,
         nombre: "Almohada Cervical Curva Apoyo de Cuello Massager",
@@ -2100,11 +2168,12 @@ const productos = [
     }),
     crearArteHogar({
         id: 224, num: 33,
-        nombre: "Utensilios de Cocina 19 PCS Caja Pequeña",
-        precio: 57900,
+        nombre: "Raqueta Matamosquito recargable lampara uv",
+        precio: 37900,
         descripcion: `CARACTERÍSTICAS
-- Kit de 19 piezas (empaque aprox. 30,5 x 17 x 9,5 cm) con silicona grado alimenticio libre de BPA y acero inoxidable.
-- Incluye base organizadora y tabla de picar a juego en formato compacto.`
+-Despídete de los molestos zancudos y moscas con nuestra raqueta eléctrica recargable. Potente, eficiente y fácil de usar, esta herramienta esencial te brinda protección contra insectos de manera rápida y efectiva. ¡Mantén tu hogar libre de plagas y disfruta de tus espacios al aire libre sin interrupciones!
+-Raqueta Recargable
+-Función de lampara uv`
     }),
     crearArteHogar({
         id: 225, num: 34,
@@ -2391,6 +2460,19 @@ function renderizarFotoActiva() {
     };
     detalleFotoPrincipal.src = obtenerUrlImagen(fotoObj);
 
+    // Precargar las siguientes fotos en memoria para cambio instantáneo en celular
+    if (galeriaActual.length > 1) {
+        const sigIdx = (indiceFotoActual + 1) % galeriaActual.length;
+        const antIdx = (indiceFotoActual - 1 + galeriaActual.length) % galeriaActual.length;
+        [sigIdx, antIdx].forEach(i => {
+            const urlPrecarga = obtenerUrlImagen(galeriaActual[i]);
+            if (urlPrecarga) {
+                const imgPre = new Image();
+                imgPre.src = urlPrecarga;
+            }
+        });
+    }
+
     sincronizarControlesGaleria();
 
     document.querySelectorAll(".miniatura-img").forEach((thumb, i) => {
@@ -2500,7 +2582,7 @@ function obtenerPrimeraUrlCandidata(prod) {
     return primera._urlResuelta || primera.principal || "";
 }
 
-function probarImagenRapida(url, timeoutMs = 850) {
+function probarImagenRapida(url, timeoutMs = 450) {
     return new Promise(resolve => {
         if (!url) return resolve(null);
         const img = new Image();
@@ -2554,11 +2636,11 @@ async function resolverFotosValidas(prod, token) {
         }
 
         const candidatos = [fotoObj.principal, ...(fotoObj.alternativas || [])].filter(Boolean);
-        // Probar en grupos pequeños para no saturar la red ni el navegador
-        for (let i = 0; i < candidatos.length; i += 4) {
+        // Probar en grupos paralelos rápidos para respuesta inmediata en celular
+        for (let i = 0; i < candidatos.length; i += 6) {
             if (token !== tokenDetalleActual) return null;
-            const lote = candidatos.slice(i, i + 4);
-            const cargadas = await Promise.all(lote.map(u => probarImagenRapida(u, 750)));
+            const lote = candidatos.slice(i, i + 6);
+            const cargadas = await Promise.all(lote.map(u => probarImagenRapida(u, 450)));
             const encontrada = cargadas.find(Boolean);
             if (encontrada) {
                 fotoObj._urlResuelta = encontrada;
