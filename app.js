@@ -645,15 +645,21 @@ const productos = [
 - Incluye cinceles, brocas y resistente caja plástica para un transporte seguro.
 ‼ Ideal para construcción, remodelaciones, instalaciones y trabajos profesionales.`
     }),
-    crearHerramienta({
-        id: 231, carpetaNum: 43,
+   {
+        id: 231,
+        codigo: "P43",
         nombre: "Máquina Vaporera",
+        categoria: "herramientas",
         precio: 167900,
         descripcion: `CARACTERÍSTICAS
 - Sistema de limpieza mediante generación de vapor a alta temperatura para remover suciedad, grasa y residuos acumulados sin grandes cantidades de productos químicos.
 - Control de funcionamiento, interruptor de encendido y apagado, depósito para agua y pistola o boquilla de aplicación con manguera flexible.
-- Diseño compacto y práctico para cocinas, baños, juntas, rincones, hogar, vehículos y espacios comerciales.`
-    }),
+- Diseño compacto y práctico para cocinas, baños, juntas, rincones, hogar, vehículos y espacios comerciales.`,
+        imagenes: [
+            { principal: "img/HERRAMIENTAS/P43/p43.A.png", alternativas: [], valida: true },
+            { principal: "img/HERRAMIENTAS/P43/p43.B.png", alternativas: [], valida: true }
+        ]
+    },
     crearHerramienta({
         id: 232, carpetaNum: 44,
         nombre: "Metro Nivel Laser McCraft",
@@ -1031,15 +1037,23 @@ const productos = [
 - Disponible en colores morado, verde y amarillo.
 ‼ Útil para liberar tensión, mantener las manos ocupadas y apoyar la concentración.`
     }),
-    crearJuguete({
-        id: 86, num: 40,
+    {
+        id: 86,
+        codigo: "J40",
         nombre: "Carro Go Kart Electrico con Control Remoto Deportivos",
+        categoria: "juguetes",
         precio: 330000,
         descripcion: `CARACTERÍSTICAS
 - Carga máxima de 30 kg, velocidad aprox. de 3 a 4 km/h y tiempo de carga habitual de 2 a 4 horas (primera carga de 8 horas).
 - Luces LED, música, conexión Bluetooth, arranque suave, control remoto y protección contra sobrecargas.
-‼ Usar bajo supervisión adulta y cargar periódicamente si no se usa.`
-    }),
+‼ Usar bajo supervisión adulta y cargar periódicamente si no se usa.`,
+        imagenes: [
+            { principal: "img/JUGUETERÍA/J40/J4.A.png", alternativas: [], valida: true },
+            { principal: "img/JUGUETERÍA/J40/J4.B.png", alternativas: [], valida: true },
+            { principal: "img/JUGUETERÍA/J40/J4.C.png", alternativas: [], valida: true },
+            { principal: "img/JUGUETERÍA/J40/J4.D.png", alternativas: [], valida: true }
+        ]
+    },
     crearJuguete({
         id: 87, num: 41,
         nombre: "Mascotas de Peluche de Perritos y Gatitos con Control Recargables Sonido y Movimientos y Gestos",
@@ -2078,7 +2092,7 @@ const productos = [
             { principal: "img/ARTE Y HOGAR/A21/A20.C.png", alternativas: [], valida: true }
         ]
     },
-    
+
     crearArteHogar({
         id: 213, num: 22,
         nombre: "Almohada Cervical Curva Apoyo de Cuello Massager",
